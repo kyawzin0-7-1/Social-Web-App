@@ -5,8 +5,10 @@ import "@fontsource/roboto/700.css";
 import { createTheme, CssBaseline, ThemeProvider } from "@mui/material";
 import { createContext, useContext, useState } from "react";
 import AppRouter from "./AppRouter.jsx";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 const AppContext = createContext();
+export const queryClient = new QueryClient();
 
 export default function AppProvider() {
   const [mode, setMode] = useState("dark");
@@ -20,10 +22,12 @@ export default function AppProvider() {
 
   return (
     <AppContext.Provider value={{ mode, setMode, openDrawer, setOpenDrawer }}>
-      <ThemeProvider theme={theme}>
-        <AppRouter />
-        <CssBaseline />
-      </ThemeProvider>
+      <QueryClientProvider client={queryClient}>
+        <ThemeProvider theme={theme}>
+          <AppRouter />
+          <CssBaseline />
+        </ThemeProvider>
+      </QueryClientProvider>
     </AppContext.Provider>
   );
 }
