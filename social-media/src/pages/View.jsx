@@ -3,6 +3,7 @@ import { useParams } from "react-router";
 import { postQueryKeys } from "../../libs/postQueryKeys";
 import { api } from "../../libs/api";
 import {
+  Alert,
   Box,
   Button,
   ButtonGroup,
@@ -10,6 +11,8 @@ import {
   Typography,
 } from "@mui/material";
 import PostCard from "../components/PostCard";
+import { useRef, useState } from "react";
+import { queryClient } from "../AppProvider";
 
 async function fetchPost(id) {
   const res = await fetch(`${api}/posts/${id}`);
@@ -18,6 +21,9 @@ async function fetchPost(id) {
 
 export default function View() {
   const { id } = useParams();
+  const inputRef = useRef(null);
+  const [err, setErr] = useState("");
+
   const {
     data: post,
     error,
@@ -43,14 +49,62 @@ export default function View() {
     );
   }
 
+  const addComment = async (e) => {
+    e.preventDefault();
+    setErr("");
+
+    const token = localStorage.getItem("token");
+    const content = inputRef.current.value.trim();
+
+    if (!token || !content) {
+      return false;
+    }
+
+    try {
+      const res = await fetch(`${api}/posts/${id}/comments`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ content }),
+      });
+
+      if (res.ok) {
+        inputRef.current.value = "";
+        await queryClient.invalidateQueries({
+          queryKey: postQueryKeys.detail(id),
+        });
+        await queryClient.invalidateQueries({
+          queryKey: postQueryKeys.feed,
+        });
+        await queryClient.invalidateQueries({
+          queryKey: postQueryKeys.profile,
+        });
+      } else {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.msg || "Unable to comment");
+      }
+    } catch (error) {
+      setErr(error.message);
+    }
+  };
+
   return (
     <Box>
       <PostCard post={post} />
 
       <Box sx={{ my: 2 }}>
-        <form>
-          <OutlinedInput fullWidth placeholder="Your reply..." />
-          <Button sx={{ mt: 1 }} fullWidth variant="contained">
+        <form onSubmit={addComment}>
+          <OutlinedInput
+            fullWidth
+            placeholder="Your reply..."
+            inputRef={inputRef}
+          />
+
+          {err && <Alert severity="warning">{err}</Alert>}
+
+          <Button type="submit" sx={{ mt: 1 }} fullWidth variant="contained">
             Add Reply
           </Button>
         </form>
@@ -59,7 +113,10 @@ export default function View() {
       <Box>
         {post.comments?.map((comment) => {
           return (
-            <Box sx={{ border: "1px solid #66666666", mt: 1, p: 2 }}>
+            <Box
+              key={comment.id}
+              sx={{ border: "1px solid #66666666", mt: 1, p: 2 }}
+            >
               <Typography sx={{ fontWeight: "bold" }}>
                 {comment.user.name}
               </Typography>
