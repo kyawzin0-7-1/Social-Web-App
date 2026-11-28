@@ -7,6 +7,7 @@ import {
   ListItemButton,
   ListItemIcon,
   ListItemText,
+  Typography,
 } from "@mui/material";
 import {
   Home as HomeIcon,
@@ -20,7 +21,7 @@ import { grey } from "@mui/material/colors";
 import { useNavigate } from "react-router";
 
 export default function AppDrawer() {
-  const { openDrawer, setOpenDrawer } = useApp();
+  const { openDrawer, setOpenDrawer, auth, setAuth } = useApp();
   const navigate = useNavigate();
 
   return (
@@ -41,9 +42,18 @@ export default function AppDrawer() {
           alignItems: "center",
         }}
       >
-        <Avatar sx={{ width: 100, height: 100 }}>
-          <ProfileIcon sx={{ width: 50, height: 50 }} />
-        </Avatar>
+        {!auth && (
+          <Avatar sx={{ width: 100, height: 100 }}>
+            <ProfileIcon sx={{ width: 50, height: 50 }} />
+          </Avatar>
+        )}
+        {auth && (
+          <Avatar sx={{ width: 100, height: 100 }}>
+            <Typography sx={{ fontSize: "300%", fontWeight: "bold" }}>
+              {auth.name[0].toUpperCase()}
+            </Typography>
+          </Avatar>
+        )}
       </Box>
       <List>
         <ListItem>
@@ -56,45 +66,55 @@ export default function AppDrawer() {
         </ListItem>
       </List>
 
-      <List>
-        <ListItem>
-          <ListItemButton onClick={() => navigate("/login")}>
-            <ListItemIcon>
-              <LoginIcon />
-            </ListItemIcon>
-            <ListItemText primary="Login" />
-          </ListItemButton>
-        </ListItem>
+      {!auth && (
+        <List>
+          <ListItem>
+            <ListItemButton onClick={() => navigate("/login")}>
+              <ListItemIcon>
+                <LoginIcon />
+              </ListItemIcon>
+              <ListItemText primary="Login" />
+            </ListItemButton>
+          </ListItem>
 
-        <ListItem>
-          <ListItemButton onClick={() => navigate("/register")}>
-            <ListItemIcon>
-              <RegisterIcon />
-            </ListItemIcon>
-            <ListItemText primary="Register" />
-          </ListItemButton>
-        </ListItem>
-      </List>
+          <ListItem>
+            <ListItemButton onClick={() => navigate("/register")}>
+              <ListItemIcon>
+                <RegisterIcon />
+              </ListItemIcon>
+              <ListItemText primary="Register" />
+            </ListItemButton>
+          </ListItem>
+        </List>
+      )}
 
-      <List>
-        <ListItem>
-          <ListItemButton onClick={() => navigate("/profile")}>
-            <ListItemIcon>
-              <ProfileIcon />
-            </ListItemIcon>
-            <ListItemText primary="Profile" />
-          </ListItemButton>
-        </ListItem>
+      {auth && (
+        <List>
+          <ListItem>
+            <ListItemButton onClick={() => navigate("/profile")}>
+              <ListItemIcon>
+                <ProfileIcon />
+              </ListItemIcon>
+              <ListItemText primary="Profile" />
+            </ListItemButton>
+          </ListItem>
 
-        <ListItem>
-          <ListItemButton onClick={() => navigate("/")}>
-            <ListItemIcon>
-              <LogoutIcon />
-            </ListItemIcon>
-            <ListItemText primary="Logout" />
-          </ListItemButton>
-        </ListItem>
-      </List>
+          <ListItem>
+            <ListItemButton
+              onClick={() => {
+                setAuth(undefined);
+                localStorage.removeItem("token");
+                navigate("/");
+              }}
+            >
+              <ListItemIcon>
+                <LogoutIcon />
+              </ListItemIcon>
+              <ListItemText primary="Logout" />
+            </ListItemButton>
+          </ListItem>
+        </List>
+      )}
     </Drawer>
   );
 }

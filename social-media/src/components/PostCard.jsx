@@ -15,8 +15,11 @@ import {
 
 import { green } from "@mui/material/colors";
 import { formatDistanceToNow } from "date-fns";
+import { useNavigate } from "react-router";
 
 export default function PostCard({ post }) {
+  const navigate = useNavigate();
+
   return (
     <Card sx={{ mb: 2 }}>
       <CardContent>
@@ -42,7 +45,12 @@ export default function PostCard({ post }) {
                 addSuffix: true,
               })}
             </Typography>
-            <Typography sx={{ mt: 1 }}>{post.content}</Typography>
+            <Typography
+              sx={{ mt: 1 }}
+              onClick={() => navigate(`/view/${post.id}`)}
+            >
+              {post.content}
+            </Typography>
           </Box>
         </Box>
         <Box sx={{ mt: 2, display: "flex", justifyContent: "space-around" }}>
