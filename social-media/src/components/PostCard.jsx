@@ -11,14 +11,16 @@ import {
   DialogContentText,
   DialogTitle,
   IconButton,
+  OutlinedInput,
   Typography,
 } from "@mui/material";
 import {
   FavoriteBorderOutlined as LikeIcon,
   ChatBubbleOutlineOutlined as CommentIcon,
   Delete as DeleteIcon,
+  Edit as EditIcon,
 } from "@mui/icons-material";
-import { toast, Toaster } from "sonner";
+import { toast } from "sonner";
 
 import { green } from "@mui/material/colors";
 import { formatDistanceToNow } from "date-fns";
@@ -27,15 +29,59 @@ import { queryClient, useApp } from "../AppProvider";
 import { useMutation } from "@tanstack/react-query";
 import { api } from "../../libs/api";
 import { postQueryKeys } from "../../libs/postQueryKeys";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 export default function PostCard({ post }) {
   const navigate = useNavigate();
   const { auth } = useApp();
   const location = useLocation();
   const [openDialog, setOpenDialog] = useState(false);
-
   const canDelete = auth?.id === post.user.id;
+  const [isEditing, setIsEditing] = useState(false);
+  const inputRef = useRef(null);
+  const editPost = useMutation({
+    mutationFn: async () => {
+      const token = localStorage.getItem("token");
+      const content = inputRef.current.value.trim();
+
+      if (!token) {
+        throw new Error("Please login to edit this post");
+      }
+
+      if (!content) {
+        throw new Error("Content is required");
+      }
+
+      const res = await fetch(`${api}/posts/${post.id}`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ content }),
+      });
+
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.msg || "Unable to edit this post");
+      }
+    },
+    onSuccess: async () => {
+      toast.success("Post edited");
+      await Promise.all([
+        await queryClient.invalidateQueries({ queryKey: postQueryKeys.feed }),
+        await queryClient.invalidateQueries({
+          queryKey: postQueryKeys.profile,
+        }),
+      ]);
+      setIsEditing(false);
+    },
+
+    onError: (error) => {
+      toast.error(error.message || "Unable to edit this post");
+    },
+  });
+
   const deletePost = useMutation({
     mutationFn: async () => {
       const token = localStorage.getItem("token");
@@ -100,12 +146,49 @@ export default function PostCard({ post }) {
                 addSuffix: true,
               })}
             </Typography>
-            <Typography
-              sx={{ mt: 1 }}
-              onClick={() => navigate(`/view/${post.id}`)}
-            >
-              {post.content}
-            </Typography>
+
+            {isEditing ? (
+              <form
+                style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: 10,
+                  marginTop: 10,
+                }}
+              >
+                <OutlinedInput
+                  inputRef={inputRef}
+                  defaultValue={post.content}
+                  multiline
+                  disabled={editPost.isPending}
+                />
+                <ButtonGroup sx={{ gap: 2 }}>
+                  <Button
+                    onClick={() => {
+                      setIsEditing(false);
+                    }}
+                    disabled={editPost.isPending}
+                    variant="text"
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    onClick={() => editPost.mutate()}
+                    variant="contained"
+                    disabled={editPost.isPending}
+                  >
+                    {editPost.isPending ? "Saving..." : "Save"}
+                  </Button>
+                </ButtonGroup>
+              </form>
+            ) : (
+              <Typography
+                sx={{ mt: 1 }}
+                onClick={() => navigate(`/view/${post.id}`)}
+              >
+                {post.content}
+              </Typography>
+            )}
           </Box>
         </Box>
         <Box sx={{ mt: 2, display: "flex", justifyContent: "space-around" }}>
@@ -131,18 +214,23 @@ export default function PostCard({ post }) {
 
       {canDelete && (
         <>
-          <IconButton
-            onClick={() => {
-              setOpenDialog(true);
-            }}
-            sx={{ position: "absolute", top: 4, right: 4, color: "red" }}
-          >
-            <DeleteIcon />
-          </IconButton>
+          <ButtonGroup sx={{ position: "absolute", top: 4, right: 4 }}>
+            <IconButton onClick={() => setIsEditing(true)}>
+              <EditIcon />
+            </IconButton>
+            <IconButton
+              onClick={() => {
+                setOpenDialog(true);
+              }}
+              sx={{ color: "red" }}
+            >
+              <DeleteIcon />
+            </IconButton>
+          </ButtonGroup>
 
           <Dialog
             open={openDialog}
-            onClose={() => !deletePost.isPending && openDialog(false)}
+            onClose={() => !deletePost.isPending && setOpenDialog(false)}
           >
             <DialogTitle>Delete Post?</DialogTitle>
             <DialogContent>

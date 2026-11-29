@@ -7,6 +7,7 @@ import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import AppRouter from "./AppRouter.jsx";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { api } from "../libs/api.js";
+import { Toaster } from "sonner";
 
 const AppContext = createContext();
 export const queryClient = new QueryClient();
@@ -52,6 +53,7 @@ export default function AppProvider() {
         <ThemeProvider theme={theme}>
           <AppRouter />
           <CssBaseline />
+          <Toaster position="top-center" richColors />
         </ThemeProvider>
       </QueryClientProvider>
     </AppContext.Provider>
