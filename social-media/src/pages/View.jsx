@@ -72,6 +72,7 @@ export default function View() {
           queryKey: postQueryKeys.detail(post.id),
         }),
       ]);
+      setOpenDialog(false);
     },
 
     onError: (err) =>
