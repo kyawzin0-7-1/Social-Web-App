@@ -33,6 +33,7 @@ export default function View() {
   const [err, setErr] = useState("");
   const { auth } = useApp();
   const [openDialog, setOpenDialog] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
 
   const {
     data: post,
@@ -41,6 +42,46 @@ export default function View() {
   } = useQuery({
     queryKey: postQueryKeys.detail(id),
     queryFn: () => fetchPost(id),
+  });
+
+  const editComment = useMutation({
+    mutationFn: async (id) => {
+      const token = localStorage.getItem("token");
+      const content = inputRef.current.value.trim();
+
+      if (!token) {
+        throw new Error("Please login to edit this comment");
+      }
+
+      if (!content) {
+        throw new Error("Content is required");
+      }
+
+      const res = await fetch(`${api}/comments/${id}`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ content }),
+      });
+
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.msg || "Unable to edit this comment");
+      }
+    },
+    onSuccess: async () => {
+      toast.success("Post edited");
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: postQueryKeys.detail(id) }),
+        queryClient.invalidateQueries({ queryKey: postQueryKeys.feed }),
+        queryClient.invalidateQueries({ queryKey: postQueryKeys.profile }),
+      ]);
+      setIsEditing(false);
+    },
+
+    onError: (err) => toast.error(err.message || "Unable to edit this comment"),
   });
 
   const deleteComment = useMutation({
@@ -171,11 +212,49 @@ export default function View() {
               <Typography sx={{ fontWeight: "bold" }}>
                 {comment.user.name}
               </Typography>
-              <Typography>{comment.content}</Typography>
+              {isEditing ? (
+                <form
+                  style={{
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: 5,
+                    marginTop: 10,
+                  }}
+                >
+                  <OutlinedInput
+                    defaultValue={comment.content}
+                    inputRef={inputRef}
+                    multiline
+                    disabled={editComment.isPending}
+                  />
+
+                  <ButtonGroup>
+                    <Button
+                      variant="text"
+                      onClick={() => setIsEditing(false)}
+                      disabled={editComment.isPending}
+                    >
+                      Cancel
+                    </Button>
+                    <Button
+                      variant="contained"
+                      onClick={() => editComment.mutate(comment.id)}
+                      disabled={editComment.isPending}
+                    >
+                      {editComment.isPending ? "Editing..." : "Edit"}
+                    </Button>
+                  </ButtonGroup>
+                </form>
+              ) : (
+                <Typography>{comment.content}</Typography>
+              )}
 
               {comment.user.id === auth?.id && (
                 <>
                   <ButtonGroup sx={{ position: "absolute", top: 2, right: 2 }}>
+                    <IconButton size="sm" onClick={() => setIsEditing(true)}>
+                      <EditIcon />
+                    </IconButton>
                     <IconButton
                       size="sm"
                       color="error"
