@@ -2,7 +2,8 @@
   "type": "module",
   "scripts": {
     "dev": "tsx watch index.ts",
-    "fresh": "npx prisma migrate reset --force && tsx seed/main.ts"
+    "fresh": "npx prisma migrate reset --force && tsx seed/main.ts",
+    "build": "prisma generate && tsc"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.1",
@@ -23,6 +24,7 @@
     "@types/node": "^26.6.6",
     "@types/pg": "^8.23.1",
     "prisma": "^7.10.1",
-    "tsx": "^4.23.15"
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
   }
 }
