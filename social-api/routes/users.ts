@@ -40,7 +40,7 @@ router.delete("/users/:id", auth, async (req, res) => {
     return res.status(401).json({ msg: "Incorrect password." });
   }
 
-  await prisma.$transaction(async (tx) => {
+  await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
     const posts = await tx.post.findMany({
       where: { userId },
       select: { id: true },
@@ -229,7 +229,7 @@ router.post("/users", async (req, res) => {
       data: {
         name,
         username,
-        bio,
+        ...(typeof bio === "string" ? { bio: bio.trim() } : {}),
         password: await bcrypt.hash(password, 10),
       },
       select: publicUserSelect,
