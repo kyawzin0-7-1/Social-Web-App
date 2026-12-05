@@ -4,6 +4,14 @@ import { auth } from "../middleware/auth.js";
 
 export const router = express.Router();
 
+const publicUserSelect = {
+  id: true,
+  name: true,
+  username: true,
+  bio: true,
+  created: true,
+};
+
 // Like/unlike feature
 router.post("/posts/:id/likes", auth, async (req, res) => {
   const postId = Number(req.params.id);
@@ -31,10 +39,7 @@ router.post("/posts/:id/likes", auth, async (req, res) => {
       await tx.like.delete({ where: { id: like.id } });
     } else {
       await tx.like.create({
-        data: {
-          postId,
-          userId,
-        },
+        data: { postId, userId },
       });
     }
 
@@ -55,16 +60,18 @@ router.delete("/comments/:id", auth, async (req, res) => {
     return res.status(400).json({ msg: "Invalid commentId" });
   }
 
-  const comment = await prisma.comment.findUnique({ where: { id: commentId } });
+  const comment = await prisma.comment.findUnique({
+    where: { id: commentId },
+  });
 
   if (!comment) {
     return res.status(404).json({ msg: "Page not found." });
   }
 
   if (comment.userId !== userId) {
-    return res
-      .status(403)
-      .json({ msg: "Only the owner can delete this comment." });
+    return res.status(403).json({
+      msg: "Only the owner can delete this comment.",
+    });
   }
 
   await prisma.comment.delete({ where: { id: commentId } });
@@ -86,12 +93,14 @@ router.patch("/comments/:id", auth, async (req, res) => {
     return res.status(400).json({ msg: "Content is required" });
   }
 
-  const comment = await prisma.comment.findUnique({ where: { id: commentId } });
+  const comment = await prisma.comment.findUnique({
+    where: { id: commentId },
+  });
 
   if (comment?.userId !== userId) {
-    return res
-      .status(403)
-      .json({ msg: "Only the owner can edit this comment." });
+    return res.status(403).json({
+      msg: "Only the owner can edit this comment.",
+    });
   }
 
   const updatedComment = await prisma.comment.update({
@@ -116,7 +125,9 @@ router.post("/posts/:id/comments", auth, async (req, res) => {
     return res.status(400).json({ msg: "Content is required." });
   }
 
-  const post = await prisma.post.findUnique({ where: { id: postId } });
+  const post = await prisma.post.findUnique({
+    where: { id: postId },
+  });
 
   if (!post) {
     return res.status(404).json({ msg: "Post not found." });
@@ -142,14 +153,18 @@ router.delete("/posts/:id", auth, async (req, res) => {
     return res.status(400).json({ msg: "Invalid postId" });
   }
 
-  const post = await prisma.post.findUnique({ where: { id: postId } });
+  const post = await prisma.post.findUnique({
+    where: { id: postId },
+  });
 
   if (!post) {
     return res.status(404).json({ msg: "Page not found." });
   }
 
   if (post.userId !== userId) {
-    return res.status(403).json({ msg: "Only the owner can delete!" });
+    return res.status(403).json({
+      msg: "Only the owner can delete!",
+    });
   }
 
   await prisma.$transaction([
@@ -175,24 +190,36 @@ router.patch("/posts/:id", auth, async (req, res) => {
     return res.status(400).json({ msg: "Content is required." });
   }
 
-  const post = await prisma.post.findUnique({ where: { id: postId } });
+  const post = await prisma.post.findUnique({
+    where: { id: postId },
+  });
 
   if (post?.userId !== userId) {
-    return res
-      .status(403)
-      .json({ msg: "Only the owner can update this post." });
+    return res.status(403).json({
+      msg: "Only the owner can update this post.",
+    });
   }
 
   const updatedPost = await prisma.post.update({
     where: { id: postId },
     data: { content },
     include: {
-      user: true,
-      likes: { include: { user: true } },
+      user: {
+        select: publicUserSelect,
+      },
+      likes: {
+        include: {
+          user: {
+            select: publicUserSelect,
+          },
+        },
+      },
       comments: {
         orderBy: { id: "desc" },
         include: {
-          user: true,
+          user: {
+            select: publicUserSelect,
+          },
         },
       },
     },
@@ -227,16 +254,22 @@ router.get("/posts/profile", auth, async (req, res) => {
   const posts = await prisma.post.findMany({
     where: { userId },
     include: {
-      user: true,
+      user: {
+        select: publicUserSelect,
+      },
       likes: {
         include: {
-          user: true,
+          user: {
+            select: publicUserSelect,
+          },
         },
       },
       comments: {
         orderBy: { id: "desc" },
         include: {
-          user: true,
+          user: {
+            select: publicUserSelect,
+          },
         },
       },
     },
@@ -260,16 +293,22 @@ router.get("/posts/:id", async (req, res) => {
   const post = await prisma.post.findUnique({
     where: { id: postId },
     include: {
-      user: true,
+      user: {
+        select: publicUserSelect,
+      },
       likes: {
         include: {
-          user: true,
+          user: {
+            select: publicUserSelect,
+          },
         },
       },
       comments: {
         orderBy: { id: "desc" },
         include: {
-          user: true,
+          user: {
+            select: publicUserSelect,
+          },
         },
       },
     },
@@ -283,16 +322,22 @@ router.get("/posts", async (req, res) => {
   const posts = await prisma.post.findMany({
     orderBy: { id: "desc" },
     include: {
-      user: true,
+      user: {
+        select: publicUserSelect,
+      },
       likes: {
         include: {
-          user: true,
+          user: {
+            select: publicUserSelect,
+          },
         },
       },
       comments: {
         orderBy: { id: "desc" },
         include: {
-          user: true,
+          user: {
+            select: publicUserSelect,
+          },
         },
       },
     },
