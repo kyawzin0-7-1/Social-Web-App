@@ -3,7 +3,7 @@
   "scripts": {
     "dev": "tsx watch index.ts",
     "fresh": "npx prisma migrate reset --force && tsx seed/main.ts",
-    "build": "npm ls @types/node && prisma generate && tsc"
+    "build": "node -p \"require.resolve('@types/node/package.json')\" && node -e \"console.log(require('fs').existsSync('node_modules/@types/node/index.d.ts'))\" && prisma generate && tsc"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.1",
