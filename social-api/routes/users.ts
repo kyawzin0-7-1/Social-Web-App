@@ -1,9 +1,9 @@
 import express from "express";
-import { prisma } from "../lib/prisma";
+import { prisma } from "../lib/prisma.js";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
-import { auth } from "../middleware/auth";
-import { Prisma } from "../generated/prisma/client";
+import { auth } from "../middleware/auth.js";
+import { Prisma } from "../generated/prisma/client.js";
 
 export const router = express.Router();
 
