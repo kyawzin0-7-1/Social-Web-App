@@ -1,6 +1,6 @@
 import express from "express";
-import { router as postRouter } from "./routes/posts";
-import { router as userRouter } from "./routes/users";
+import { router as postRouter } from "./routes/posts.js";
+import { router as userRouter } from "./routes/users.js";
 import cors from "cors";
 
 const app = express();
