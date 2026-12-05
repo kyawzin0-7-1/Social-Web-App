@@ -2,6 +2,7 @@
   "compilerOptions": {
     "rootDir": ".",
     "outDir": "./dist",
+    "typeRoots": ["./node_modules/@types"],
     "module": "nodenext",
     "moduleResolution": "nodenext",
     "target": "esnext",
