@@ -15,6 +15,7 @@ import {
   PersonAdd as RegisterIcon,
   Person as ProfileIcon,
   Logout as LogoutIcon,
+  Settings as SettingsIcon,
 } from "@mui/icons-material";
 import { useApp } from "../AppProvider";
 import { grey } from "@mui/material/colors";
@@ -96,6 +97,15 @@ export default function AppDrawer() {
                 <ProfileIcon />
               </ListItemIcon>
               <ListItemText primary="Profile" />
+            </ListItemButton>
+          </ListItem>
+
+          <ListItem>
+            <ListItemButton onClick={() => navigate("/settings")}>
+              <ListItemIcon>
+                <SettingsIcon />
+              </ListItemIcon>
+              <ListItemText primary="Settings" />
             </ListItemButton>
           </ListItem>
 
