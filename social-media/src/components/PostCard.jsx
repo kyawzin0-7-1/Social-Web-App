@@ -16,6 +16,7 @@ import {
 } from "@mui/material";
 import {
   FavoriteBorderOutlined as LikeIcon,
+  Favorite as LikedIcon,
   ChatBubbleOutlineOutlined as CommentIcon,
   Delete as DeleteIcon,
   Edit as EditIcon,
@@ -35,9 +36,11 @@ export default function PostCard({ post }) {
   const navigate = useNavigate();
   const { auth } = useApp();
   const location = useLocation();
+  const liked = post.likes?.some((like) => like.userId === auth?.id);
   const [openDialog, setOpenDialog] = useState(false);
   const canDelete = auth?.id === post.user.id;
   const [isEditing, setIsEditing] = useState(false);
+
   const inputRef = useRef(null);
   const editPost = useMutation({
     mutationFn: async () => {
@@ -117,6 +120,31 @@ export default function PostCard({ post }) {
     },
   });
 
+  const handleLike = async () => {
+    const token = localStorage.getItem("token");
+
+    if (!token) {
+      return false;
+    }
+
+    const res = await fetch(`${api}/posts/${post.id}/likes`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    });
+
+    if (res.ok) {
+      await Promise.all[
+        (queryClient.invalidateQueries({ queryKey: postQueryKeys.feed }),
+        queryClient.invalidateQueries({ queryKey: postQueryKeys.profile }),
+        queryClient.invalidateQueries({
+          queryKey: postQueryKeys.detail(post.id),
+        }))
+      ];
+    }
+  };
+
   // const handleDelete = () => {
   //   deletePost.mutate();
   // };
@@ -193,8 +221,8 @@ export default function PostCard({ post }) {
         </Box>
         <Box sx={{ mt: 2, display: "flex", justifyContent: "space-around" }}>
           <ButtonGroup>
-            <IconButton size="sm" sx={{ color: "red" }}>
-              <LikeIcon />
+            <IconButton size="sm" sx={{ color: "red" }} onClick={handleLike}>
+              {liked ? <LikedIcon /> : <LikeIcon />}
             </IconButton>
             <Button size="sm" variant="text">
               {post.likes ? post.likes.length : 0}
