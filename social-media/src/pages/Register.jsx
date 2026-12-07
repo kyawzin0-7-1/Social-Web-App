@@ -82,6 +82,7 @@ export default function Register() {
         <OutlinedInput
           sx={{ mt: 1 }}
           fullWidth
+          type="password"
           placeholder="password"
           {...register("password", { required: "Password is required" })}
           error={errors.password}
